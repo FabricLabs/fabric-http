@@ -9,15 +9,49 @@
  * own `.cache/twemoji/`. Needs `tar` on PATH (macOS, Linux, Windows 10+).
  */
 const crypto = require('crypto');
-const fs = require('fs');
-const path = require('path');
+const fs = require('node:fs');
+const path = require('node:path');
 const { spawnSync } = require('child_process');
+
+/**
+ * Absolute path with null bytes removed. Relative values are taken from the current directory.
+ * @param {string} value
+ * @returns {string}
+ * @private
+ */
+function sanitizePath (value) {
+  const text = String(value == null ? '' : value).replace(/\0/g, '');
+  if (!text) throw new Error('empty path');
+  const absolute = path.isAbsolute(text) ? text : process.cwd() + path.sep + text;
+  let normal = path.normalize(absolute);
+  if (normal.length > 1 && normal.endsWith(path.sep)) normal = normal.slice(0, -1);
+  return normal;
+}
+
+/**
+ * A path under `root`. `..` and absolute pieces are refused.
+ * @param {string} root
+ * @param {...string} parts
+ * @returns {string}
+ * @private
+ */
+function sanitizeChild (root, ...parts) {
+  let current = root;
+  for (const part of parts) {
+    for (const piece of String(part).split(/[\\/]/)) {
+      if (!piece || piece === '.') continue;
+      if (piece === '..' || piece.includes('\0')) throw new Error('path escapes the Twemoji directory');
+      current = current.endsWith(path.sep) ? current + piece : current + path.sep + piece;
+    }
+  }
+  return current;
+}
 
 const TWEMOJI_TAG = 'v17.0.3';
 const TWEMOJI_SHA256 = 'a0855654b633045ae2337537e77f1bb4361162f7fcd910e613eaab1d6d9c5fca';
 const TWEMOJI_URL = `https://codeload.github.com/jdecked/twemoji/tar.gz/refs/tags/${TWEMOJI_TAG}`;
 const TWEMOJI_PREFIX = `twemoji-${TWEMOJI_TAG.replace(/^v/, '')}`;
-const DEFAULT_CACHE = path.join(__dirname, '..', '.cache', 'twemoji');
+const DEFAULT_CACHE = sanitizeChild(sanitizePath(__dirname + path.sep + '..'), '.cache', 'twemoji');
 
 const NOTICE = [
   `Twemoji ${TWEMOJI_TAG} (https://github.com/jdecked/twemoji)`,
@@ -37,7 +71,8 @@ function sha256 (buffer) {
  * @returns {Promise<Buffer>} The verified release tarball, from the cache when it is intact.
  */
 async function loadTarball (cacheDir) {
-  const cached = path.join(cacheDir, `twemoji-${TWEMOJI_TAG}.tar.gz`);
+  const cache = sanitizePath(cacheDir);
+  const cached = sanitizeChild(cache, `twemoji-${TWEMOJI_TAG}.tar.gz`);
   if (fs.existsSync(cached)) {
     const body = fs.readFileSync(cached);
     if (sha256(body) === TWEMOJI_SHA256) return body;
@@ -49,7 +84,7 @@ async function loadTarball (cacheDir) {
   if (digest !== TWEMOJI_SHA256) {
     throw new Error(`SHA-256 mismatch for ${TWEMOJI_URL}: expected ${TWEMOJI_SHA256}, got ${digest}`);
   }
-  fs.mkdirSync(cacheDir, { recursive: true });
+  fs.mkdirSync(cache, { recursive: true });
   fs.writeFileSync(cached, body);
   return body;
 }
@@ -63,17 +98,18 @@ async function loadTarball (cacheDir) {
  * @returns {Promise<{ tag: string, count: number, skipped: boolean }>}
  */
 async function importTwemoji (destination, options = {}) {
-  const notice = path.join(destination, 'NOTICE');
+  const folder = sanitizePath(destination);
+  const notice = sanitizeChild(folder, 'NOTICE');
   if (fs.existsSync(notice) && fs.readFileSync(notice, 'utf8') === NOTICE) {
-    const count = fs.readdirSync(destination).filter((n) => n.endsWith('.svg')).length;
+    const count = fs.readdirSync(folder).filter((n) => n.endsWith('.svg')).length;
     return { tag: TWEMOJI_TAG, count, skipped: true };
   }
 
-  const cacheDir = options.cacheDir || DEFAULT_CACHE;
+  const cacheDir = sanitizePath(options.cacheDir || DEFAULT_CACHE);
   const tarball = await loadTarball(cacheDir);
-  const work = fs.mkdtempSync(path.join(cacheDir, 'unpack-'));
+  const work = fs.mkdtempSync(sanitizeChild(cacheDir, 'unpack-'));
   try {
-    const archive = path.join(work, 'twemoji.tar.gz');
+    const archive = sanitizeChild(work, 'twemoji.tar.gz');
     fs.writeFileSync(archive, tarball);
     const tar = spawnSync('tar', [
       '-xzf', archive, '-C', work, '--strip-components=1',
@@ -82,16 +118,16 @@ async function importTwemoji (destination, options = {}) {
     if (tar.error) throw tar.error;
     if (tar.status !== 0) throw new Error(`tar exited with ${tar.status}`);
 
-    const svgDir = path.join(work, 'assets', 'svg');
+    const svgDir = sanitizeChild(work, 'assets', 'svg');
     const names = fs.readdirSync(svgDir).filter((n) => /^[0-9a-f]+(-[0-9a-f]+)*\.svg$/.test(n));
     if (names.length === 0) throw new Error('No SVGs found in the Twemoji archive');
 
-    fs.rmSync(destination, { recursive: true, force: true });
-    fs.mkdirSync(destination, { recursive: true });
+    fs.rmSync(folder, { recursive: true, force: true });
+    fs.mkdirSync(folder, { recursive: true });
     for (const name of names) {
-      fs.copyFileSync(path.join(svgDir, name), path.join(destination, name));
+      fs.copyFileSync(sanitizeChild(svgDir, name), sanitizeChild(folder, name));
     }
-    fs.copyFileSync(path.join(work, 'LICENSE-GRAPHICS'), path.join(destination, 'LICENSE-GRAPHICS'));
+    fs.copyFileSync(sanitizeChild(work, 'LICENSE-GRAPHICS'), sanitizeChild(folder, 'LICENSE-GRAPHICS'));
     fs.writeFileSync(notice, NOTICE);
     return { tag: TWEMOJI_TAG, count: names.length, skipped: false };
   } finally {
