@@ -11,17 +11,17 @@
  * `semantic/site/globals/site.variables` with `@primaryColor: #663399;`), installs `fomantic-ui`, and
  * {@link build} compiles the fabric theme with those overrides on top. {@link run} picks between them.
  */
-const fs = require('fs');
+const fileSystem = require('fs');
 const os = require('os');
-const path = require('path');
+const nodePath = require('path');
 const { spawnSync } = require('child_process');
 const { importTwemoji } = require('./twemoji');
 
-const PACKAGE_ROOT = path.resolve(__dirname, '..');
-const PACKAGE_ASSETS = path.join(PACKAGE_ROOT, 'assets');
-const THEME_SOURCE = path.join(PACKAGE_ROOT, 'libraries', 'fomantic', 'src');
+const PACKAGE_ROOT = nodePath.resolve(__dirname, '..');
+const PACKAGE_ASSETS = nodePath.join(PACKAGE_ROOT, 'assets');
+const THEME_SOURCE = nodePath.join(PACKAGE_ROOT, 'libraries', 'fomantic', 'src');
 const THEME = 'fabric';
-const SITE_DIRECTORY = path.join('semantic', 'site');
+const SITE_DIRECTORY = nodePath.join('semantic', 'site');
 
 const COMPONENTS = [
   'reset', 'site', 'button', 'container', 'divider', 'emoji', 'flag', 'header', 'icon', 'image', 'input',
@@ -46,9 +46,9 @@ const STYLE_FILES = ROOT_FILES.filter((name) => name.endsWith('.css'));
 
 /** @private */
 function copyFile (from, to) {
-  if (!fs.existsSync(from)) return false;
-  fs.mkdirSync(path.dirname(to), { recursive: true });
-  fs.copyFileSync(from, to);
+  if (!fileSystem.existsSync(from)) return false;
+  fileSystem.mkdirSync(nodePath.dirname(to), { recursive: true });
+  fileSystem.copyFileSync(from, to);
   return true;
 }
 
@@ -58,11 +58,11 @@ function copyFile (from, to) {
  * hold other themes, so only that one folder is replaced, at its real location.
  */
 function replaceTheme (source, themes, name) {
-  fs.mkdirSync(themes, { recursive: true });
-  const target = path.join(fs.realpathSync(themes), name);
-  if (path.resolve(source) === target) return;
-  fs.rmSync(target, { recursive: true, force: true });
-  fs.cpSync(source, target, { recursive: true });
+  fileSystem.mkdirSync(themes, { recursive: true });
+  const target = nodePath.join(fileSystem.realpathSync(themes), name);
+  if (nodePath.resolve(source) === target) return;
+  fileSystem.rmSync(target, { recursive: true, force: true });
+  fileSystem.cpSync(source, target, { recursive: true });
 }
 
 /**
@@ -71,10 +71,10 @@ function replaceTheme (source, themes, name) {
  */
 function nodeModulePaths (directory) {
   const paths = [];
-  let dir = path.resolve(directory);
+  let dir = nodePath.resolve(directory);
   for (;;) {
-    if (path.basename(dir) !== 'node_modules') paths.push(path.join(dir, 'node_modules'));
-    const parent = path.dirname(dir);
+    if (nodePath.basename(dir) !== 'node_modules') paths.push(nodePath.join(dir, 'node_modules'));
+    const parent = nodePath.dirname(dir);
     if (parent === dir) break;
     dir = parent;
   }
@@ -90,7 +90,7 @@ function nodeModulePaths (directory) {
 function resolveFomantic (root = process.cwd()) {
   for (const base of [root, PACKAGE_ROOT]) {
     try {
-      return path.dirname(require.resolve('fomantic-ui/package.json', { paths: [base] }));
+      return nodePath.dirname(require.resolve('fomantic-ui/package.json', { paths: [base] }));
     } catch (_) { /* not installed there */ }
   }
   return null;
@@ -103,12 +103,12 @@ function resolveFomantic (root = process.cwd()) {
  * @returns {string[]} One line per problem; empty when every resource is local and present.
  */
 function checkCssResources (assets) {
-  const root = path.resolve(assets);
+  const root = nodePath.resolve(assets);
   const problems = new Set();
   for (const name of STYLE_FILES) {
-    const cssPath = path.join(root, name);
-    if (!fs.existsSync(cssPath)) continue;
-    const css = fs.readFileSync(cssPath, 'utf8');
+    const cssPath = nodePath.join(root, name);
+    if (!fileSystem.existsSync(cssPath)) continue;
+    const css = fileSystem.readFileSync(cssPath, 'utf8');
     for (const match of css.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g)) {
       const ref = match[2].trim();
       if (ref.startsWith('data:') || ref.startsWith('#')) continue;
@@ -116,8 +116,8 @@ function checkCssResources (assets) {
         problems.add(`${name}: external resource ${ref}`);
         continue;
       }
-      const file = path.resolve(root, ref.split(/[?#]/)[0]);
-      if (!file.startsWith(root + path.sep) || !fs.existsSync(file)) {
+      const file = nodePath.resolve(root, ref.split(/[?#]/)[0]);
+      if (!file.startsWith(root + nodePath.sep) || !fileSystem.existsSync(file)) {
         problems.add(`${name}: missing ${ref}`);
       }
     }
@@ -135,36 +135,36 @@ function checkCssResources (assets) {
  * @returns {string} The stage directory.
  */
 function stage ({ fomantic, stage: dir, site }) {
-  const src = path.join(dir, 'src');
-  const upstream = path.join(fomantic, 'src');
-  const version = String(require(path.join(fomantic, 'package.json')).version).split('+')[0];
+  const src = nodePath.join(dir, 'src');
+  const upstream = nodePath.join(fomantic, 'src');
+  const version = String(JSON.parse(fileSystem.readFileSync(nodePath.join(fomantic, 'package.json'), 'utf8')).version).split('+')[0];
 
   // Fomantic finds semantic.json by walking up from its own tasks/, so the tasks are copied, not linked.
-  fs.cpSync(path.join(fomantic, 'tasks'), path.join(dir, 'tasks'), { recursive: true });
-  fs.copyFileSync(path.join(fomantic, 'gulpfile.js'), path.join(dir, 'gulpfile.js'));
-  fs.mkdirSync(src, { recursive: true });
+  fileSystem.cpSync(nodePath.join(fomantic, 'tasks'), nodePath.join(dir, 'tasks'), { recursive: true });
+  fileSystem.copyFileSync(nodePath.join(fomantic, 'gulpfile.js'), nodePath.join(dir, 'gulpfile.js'));
+  fileSystem.mkdirSync(src, { recursive: true });
   for (const name of ['semantic.less', 'theme.less', 'overrides.less']) {
-    fs.copyFileSync(path.join(upstream, name), path.join(src, name));
+    fileSystem.copyFileSync(nodePath.join(upstream, name), nodePath.join(src, name));
   }
-  fs.cpSync(path.join(upstream, 'definitions'), path.join(src, 'definitions'), { recursive: true });
+  fileSystem.cpSync(nodePath.join(upstream, 'definitions'), nodePath.join(src, 'definitions'), { recursive: true });
   // The fabric theme carries its own fonts; the default theme's would ship unused.
-  const defaultAssets = path.join(upstream, 'themes', 'default', 'assets');
-  fs.cpSync(path.join(upstream, 'themes', 'default'), path.join(src, 'themes', 'default'), {
+  const defaultAssets = nodePath.join(upstream, 'themes', 'default', 'assets');
+  fileSystem.cpSync(nodePath.join(upstream, 'themes', 'default'), nodePath.join(src, 'themes', 'default'), {
     recursive: true,
-    filter: (from) => from !== defaultAssets && !from.startsWith(defaultAssets + path.sep)
+    filter: (from) => from !== defaultAssets && !from.startsWith(defaultAssets + nodePath.sep)
   });
 
-  const twemoji = path.join(THEME_SOURCE, 'themes', THEME, 'assets', 'twemoji');
-  fs.cpSync(path.join(THEME_SOURCE, 'themes', THEME), path.join(src, 'themes', THEME), {
+  const twemoji = nodePath.join(THEME_SOURCE, 'themes', THEME, 'assets', 'twemoji');
+  fileSystem.cpSync(nodePath.join(THEME_SOURCE, 'themes', THEME), nodePath.join(src, 'themes', THEME), {
     recursive: true,
-    filter: (from) => from !== twemoji && !from.startsWith(twemoji + path.sep)
+    filter: (from) => from !== twemoji && !from.startsWith(twemoji + nodePath.sep)
   });
-  fs.copyFileSync(path.join(THEME_SOURCE, 'theme.config'), path.join(src, 'theme.config'));
+  fileSystem.copyFileSync(nodePath.join(THEME_SOURCE, 'theme.config'), nodePath.join(src, 'theme.config'));
 
-  fs.cpSync(path.join(upstream, '_site'), path.join(src, 'site'), { recursive: true });
-  if (site) fs.cpSync(site, path.join(src, 'site'), { recursive: true });
+  fileSystem.cpSync(nodePath.join(upstream, '_site'), nodePath.join(src, 'site'), { recursive: true });
+  if (site) fileSystem.cpSync(site, nodePath.join(src, 'site'), { recursive: true });
 
-  fs.writeFileSync(path.join(dir, 'semantic.json'), JSON.stringify({
+  fileSystem.writeFileSync(nodePath.join(dir, 'semantic.json'), JSON.stringify({
     base: '',
     paths: {
       source: {
@@ -195,10 +195,10 @@ function stage ({ fomantic, stage: dir, site }) {
  * @private
  */
 function runGulp (dir, fomantic) {
-  const gulpfile = path.join(dir, 'gulpfile.js');
-  const nodePath = [path.join(fomantic, 'node_modules'), ...nodeModulePaths(fomantic), process.env.NODE_PATH]
+  const gulpfile = nodePath.join(dir, 'gulpfile.js');
+  const nodePath = [nodePath.join(fomantic, 'node_modules'), ...nodeModulePaths(fomantic), process.env.NODE_PATH]
     .filter(Boolean)
-    .join(path.delimiter);
+    .join(nodePath.delimiter);
   const runner = [
     'const gulpfile = process.argv[1];',
     "const gulp = require(require('module').createRequire(gulpfile).resolve('gulp'));",
@@ -221,13 +221,13 @@ function runGulp (dir, fomantic) {
  * @private
  */
 function publish (from, to, themes) {
-  for (const name of ROOT_FILES) copyFile(path.join(from.root, name), path.join(to, name));
-  for (const name of SCRIPT_FILES) copyFile(path.join(from.root, name), path.join(to, 'scripts', name));
+  for (const name of ROOT_FILES) copyFile(nodePath.join(from.root, name), nodePath.join(to, name));
+  for (const name of SCRIPT_FILES) copyFile(nodePath.join(from.root, name), nodePath.join(to, 'scripts', name));
   for (const name of STYLE_FILES) {
-    const target = path.join(to, 'styles', name);
-    if (fs.existsSync(target)) copyFile(path.join(from.root, name), target);
+    const target = nodePath.join(to, 'styles', name);
+    if (fileSystem.existsSync(target)) copyFile(nodePath.join(from.root, name), target);
   }
-  for (const name of themes) replaceTheme(path.join(from.themes, name), path.join(to, 'themes'), name);
+  for (const name of themes) replaceTheme(nodePath.join(from.themes, name), nodePath.join(to, 'themes'), name);
 }
 
 /**
@@ -236,7 +236,7 @@ function publish (from, to, themes) {
  */
 async function finish (assets, { log, twemoji }) {
   if (twemoji === false) return checkOrThrow(assets, (line) => !line.includes('/twemoji/'));
-  const destination = path.join(assets, 'themes', THEME, 'assets', 'twemoji');
+  const destination = nodePath.join(assets, 'themes', THEME, 'assets', 'twemoji');
   const { tag, count, skipped } = await importTwemoji(destination);
   log(`[fabric-http] Twemoji ${tag}: ${count} SVGs ${skipped ? 'already in' : 'imported into'} ${destination}`);
   checkOrThrow(assets);
@@ -262,41 +262,41 @@ function checkOrThrow (assets, keep = () => true) {
  * @returns {Promise<{ output: string, fomantic: string, site: string|null }>}
  */
 async function build (options = {}) {
-  const root = path.resolve(options.root || PACKAGE_ROOT);
-  const output = path.resolve(options.output || path.join(root, 'assets'));
+  const root = nodePath.resolve(options.root || PACKAGE_ROOT);
+  const output = nodePath.resolve(options.output || nodePath.join(root, 'assets'));
   const log = options.log || console.log;
-  const defaultSite = path.join(root, SITE_DIRECTORY);
+  const defaultSite = nodePath.join(root, SITE_DIRECTORY);
   const site = options.site === false
     ? null
-    : (options.site ? path.resolve(options.site) : (fs.existsSync(defaultSite) ? defaultSite : null));
+    : (options.site ? nodePath.resolve(options.site) : (fileSystem.existsSync(defaultSite) ? defaultSite : null));
 
   const fomantic = resolveFomantic(root);
   if (!fomantic) {
     throw new Error('fomantic-ui is not installed. Customizing the Semantic theme needs it: npm i -D fomantic-ui');
   }
-  if (site && !fs.statSync(site).isDirectory()) throw new Error(`Not a folder: ${site}`);
+  if (site && !fileSystem.statSync(site).isDirectory()) throw new Error(`Not a folder: ${site}`);
 
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fabric-semantic-'));
+  const dir = fileSystem.mkdtempSync(nodePath.join(os.tmpdir(), 'fabric-semantic-'));
   try {
     log(`[fabric-http] Fomantic ${fomantic}${site ? ` with site overrides from ${site}` : ''}`);
     stage({ fomantic, stage: dir, site });
     runGulp(dir, fomantic);
 
-    const dist = path.join(dir, 'dist');
-    if (!fs.existsSync(path.join(dist, 'semantic.min.css'))) {
+    const dist = nodePath.join(dir, 'dist');
+    if (!fileSystem.existsSync(nodePath.join(dist, 'semantic.min.css'))) {
       throw new Error('Fomantic reported success but dist/semantic.min.css is missing.');
     }
     // Ship the theme's font binaries exactly as committed, whatever Gulp did to them.
-    const distAssets = path.join(dist, 'themes', THEME, 'assets');
-    fs.rmSync(distAssets, { recursive: true, force: true });
-    fs.cpSync(path.join(dir, 'src', 'themes', THEME, 'assets'), distAssets, { recursive: true });
+    const distAssets = nodePath.join(dist, 'themes', THEME, 'assets');
+    fileSystem.rmSync(distAssets, { recursive: true, force: true });
+    fileSystem.cpSync(nodePath.join(dir, 'src', 'themes', THEME, 'assets'), distAssets, { recursive: true });
 
-    const themes = fs.readdirSync(path.join(dist, 'themes'), { withFileTypes: true })
+    const themes = fileSystem.readdirSync(nodePath.join(dist, 'themes'), { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name);
-    publish({ root: dist, themes: path.join(dist, 'themes') }, output, themes);
+    publish({ root: dist, themes: nodePath.join(dist, 'themes') }, output, themes);
   } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
+    fileSystem.rmSync(dir, { recursive: true, force: true });
   }
 
   await finish(output, { log, twemoji: options.twemoji });
@@ -315,16 +315,16 @@ async function build (options = {}) {
  */
 async function sync (options = {}) {
   if (!options.to) throw new Error('sync needs a destination folder (to)');
-  const to = path.resolve(options.to);
-  const from = path.resolve(options.from || PACKAGE_ASSETS);
+  const to = nodePath.resolve(options.to);
+  const from = nodePath.resolve(options.from || PACKAGE_ASSETS);
   const log = options.log || console.log;
-  if (!fs.existsSync(path.join(from, 'semantic.min.css'))) {
+  if (!fileSystem.existsSync(nodePath.join(from, 'semantic.min.css'))) {
     throw new Error(`No prebuilt Semantic assets in ${from}`);
   }
-  if (!fs.existsSync(path.join(from, 'themes', THEME))) throw new Error(`No "${THEME}" theme in ${from}`);
+  if (!fileSystem.existsSync(nodePath.join(from, 'themes', THEME))) throw new Error(`No "${THEME}" theme in ${from}`);
   if (from === to) return { to, copied: false };
 
-  publish({ root: from, themes: path.join(from, 'themes') }, to, [THEME]);
+  publish({ root: from, themes: nodePath.join(from, 'themes') }, to, [THEME]);
   await finish(to, { log, twemoji: options.twemoji });
   log(`[fabric-http] Semantic assets ${from} → ${to}`);
   return { to, copied: true };
@@ -341,9 +341,9 @@ async function sync (options = {}) {
  * @returns {Promise<Object>} The result of {@link build} or {@link sync}.
  */
 async function run (options = {}) {
-  const root = path.resolve(options.root || process.cwd());
-  const output = path.resolve(options.output || path.join(root, 'assets'));
-  if (root === PACKAGE_ROOT || fs.existsSync(path.join(root, SITE_DIRECTORY))) {
+  const root = nodePath.resolve(options.root || process.cwd());
+  const output = nodePath.resolve(options.output || nodePath.join(root, 'assets'));
+  if (root === PACKAGE_ROOT || fileSystem.existsSync(nodePath.join(root, SITE_DIRECTORY))) {
     return build({ ...options, root, output });
   }
   return sync({ ...options, to: output });

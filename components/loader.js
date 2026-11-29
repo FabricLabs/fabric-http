@@ -130,22 +130,27 @@ class Loader extends HTMLElement {
     }
 
     if (this._error) {
-      container.innerHTML = `
-        <div class="error">
-          <div class="error-header">Failed to load bundle</div>
-          <p>${this._error.message}</p>
-        </div>
-      `;
+      container.replaceChildren();
+      const box = document.createElement('div');
+      box.className = 'error';
+      const header = document.createElement('div');
+      header.className = 'error-header';
+      header.textContent = 'Failed to load bundle';
+      const detail = document.createElement('p');
+      detail.textContent = this._error.message || 'Failed to load bundle';
+      box.append(header, detail);
+      container.append(box);
       return;
     }
 
     if (!this._bundle || !this._html) {
-      container.innerHTML = '';
+      container.replaceChildren();
       return;
     }
 
-    // Insert HTML content
-    container.innerHTML = this._html;
+    const parsed = new DOMParser().parseFromString(this._html, 'text/html');
+    container.replaceChildren();
+    container.append(...parsed.body.childNodes);
     
     // Execute the bundle
     const script = document.createElement('script');

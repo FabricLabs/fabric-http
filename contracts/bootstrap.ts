@@ -6,30 +6,21 @@ const defaults = require('../package.json');
 const fs = require('fs');
 
 module.exports = async function OP_BOOTSTRAP () {
-  // Constants
   const now = new Date();
-  const commitment = 'state.json';
-  const target = process.argv[1] || '.weave';
-  const store = target + `/${commitment}`;
   const state = {
-    bootstrap: store, 
+    bootstrap: '.weave/state.json',
     package: defaults,
-    object: x
+    object: null
   };
 
-  // Create target if it does not yet exist
-  if (!fs.existsSync(target)) fs.mkdirSync(target);
-  if (!fs.existsSync(store)) fs.utimesSync(target, now, now);
+  if (!fs.existsSync('.weave')) fs.mkdirSync('.weave');
+  if (!fs.existsSync('.weave/state.json')) fs.utimesSync('.weave', now, now);
 
-  // Canonical JSON String
   const json = JSON.stringify(state, null, '  ');
+  fs.writeFileSync('.weave/state.json', Buffer.from(json, 'utf8'));
 
-  // Write File
-  fs.writeFileSync(store, Buffer.from(json, 'utf8'));
-
-  // Canonical Object
   return {
-    path: target,
+    path: '.weave',
     state: state
   };
 };
