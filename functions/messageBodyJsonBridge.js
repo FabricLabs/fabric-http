@@ -3,7 +3,7 @@
 /**
  * JSON bridge for Fabric Message field bodies (HTTP / browser edge).
  *
- * Core AMP bodies are C-like typed fields (`@fabric/core` messageBodyCodec).
+ * Core AMP bodies are C-like typed fields (`Message` body codecs).
  * This helper maps fields ↔ plain JSON objects for REST and SPA views.
  * UTF-8 JSON bodies (types with no schema, stored frames) parse via tryParseWireJson.
  *
@@ -12,7 +12,6 @@
  */
 
 const Message = require('@fabric/core/types/message');
-const codec = require('@fabric/core/functions/messageBodyCodec');
 const wireJson = require('@fabric/core/functions/wireJson');
 
 const RFC6902_OPS = new Set(['add', 'remove', 'replace', 'move', 'copy', 'test']);
@@ -201,10 +200,10 @@ function messageBodyView (message) {
   }
 
   if (type) {
-    const schema = codec.getBodySchema(type);
+    const schema = Message.getBodySchema(type);
     if (schema) {
       try {
-        const fields = codec.decodeBody(schema, buf);
+        const fields = Message.decodeBody(schema, buf);
         const jsonSafe = {};
         for (const [k, v] of Object.entries(fields)) {
           if (Buffer.isBuffer(v)) jsonSafe[k] = v.toString('hex');
@@ -252,7 +251,7 @@ function messageFromJsonBody (type, body, opts = {}) {
         Array.isArray(body.patches)) {
       fieldSource = rfc6902SidechainJsonToFields(body);
     }
-    const schema = codec.getBodySchema(type);
+    const schema = Message.getBodySchema(type);
     if (schema) {
       const fields = {};
       for (const def of schema) {

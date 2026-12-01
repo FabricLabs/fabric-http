@@ -84,7 +84,7 @@ function invoiceSummary (inv) {
  * @param {string} [opts.requestPath] HTTP path challenged
  * @param {string} [opts.detail] human reason (truncated)
  * @param {object|null} [opts.documentOffer] optional `{ documentId?, contentHashHex?, purchasePriceSats?, network?, blobIndex?, blobHashHex? }`
- *   — `contentHashHex` MUST be from `@fabric/core/functions/documentPaymentHash`
+ *   — `contentHashHex` MUST be from `Document.resolveContentHash`
  *     (`resolveDocumentContentHashHex`); never raw file `sha256`.
  */
 function buildFabricDocumentPaymentRequestHeader (opts = {}) {

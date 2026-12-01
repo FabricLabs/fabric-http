@@ -200,7 +200,7 @@ and <code>enabled</code> is true (see <code>/services/test</code> when <code>exp
 <dd><p>HTTP surface for distributed execution: manifest, epoch status, optional
 sidechain document, and Beacon Federation signature collection.
 Not a Fabric type — document APIs live in <code>@fabric/core/functions/sidechainState</code>;
-epoch witnesses in <code>@fabric/core/functions/beaconFederationSigning</code>.
+epoch witnesses on <code>@fabric/core/types/beacon</code>.
 Binds routes on a <a href="#FabricHTTPServer">FabricHTTPServer</a> via <code>_addRoute</code> (same pattern as Hub services).</p>
 <p>Canonical paths use <code>/sidechain</code>. <code>/statechain</code> aliases are transitional for one release.</p>
 </dd>
@@ -1266,7 +1266,7 @@ Extra POST paths that may use `jsonBodyLimit` (always includes `/services/rpc`).
 HTTP surface for distributed execution: manifest, epoch status, optional
 sidechain document, and Beacon Federation signature collection.
 Not a Fabric type — document APIs live in `@fabric/core/functions/sidechainState`;
-epoch witnesses in `@fabric/core/functions/beaconFederationSigning`.
+epoch witnesses on `@fabric/core/types/beacon`.
 Binds routes on a [FabricHTTPServer](#FabricHTTPServer) via `_addRoute` (same pattern as Hub services).
 
 Canonical paths use `/sidechain`. `/statechain` aliases are transitional for one release.

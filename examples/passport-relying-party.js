@@ -8,7 +8,7 @@
  */
 
 const { generateMnemonic, importSeed, deriveAccount } = require('@fabric/core/types/key');
-const { signAssertion } = require('@fabric/core/functions/passport');
+const { signAssertion } = require('@fabric/core/types/passport');
 const { createPassportRelyingParty } = require('../functions/passportRelyingParty');
 
 const ORIGIN = 'https://example.com';

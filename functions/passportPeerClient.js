@@ -23,7 +23,7 @@
  */
 
 const crypto = require('crypto');
-const passport = require('@fabric/core/functions/passport');
+const passport = require('@fabric/core/types/passport');
 const Key = require('@fabric/core/types/key');
 const Message = require('@fabric/core/types/message');
 const { encodeFabricUri, decodeFabricUri } = require('@fabric/core/types/message');

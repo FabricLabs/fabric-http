@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-require('@fabric/core/functions/fabricHomeEnv').loadFabricHomeEnv();
+require('@fabric/core/types/environment').loadFabricHomeEnv();
 
 // Constants
 const {

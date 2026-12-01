@@ -21,7 +21,7 @@
  * Express or a bare `http` server.
  */
 
-const passport = require('@fabric/core/functions/passport');
+const passport = require('@fabric/core/types/passport');
 const { decodeFabricUri } = require('@fabric/core/types/message');
 const {
   isLocalRequest,

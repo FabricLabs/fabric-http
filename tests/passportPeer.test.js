@@ -8,7 +8,7 @@ const WebSocket = require('ws');
 
 const Key = require('@fabric/core/types/key');
 const Message = require('@fabric/core/types/message');
-const passport = require('@fabric/core/functions/passport');
+const passport = require('@fabric/core/types/passport');
 const { FIXTURE_SEED } = require('@fabric/core/constants');
 const { importSeed, deriveAccount } = require('@fabric/core/types/key');
 

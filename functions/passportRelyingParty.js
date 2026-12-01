@@ -17,7 +17,7 @@
  */
 
 const crypto = require('crypto');
-const passport = require('@fabric/core/functions/passport');
+const passport = require('@fabric/core/types/passport');
 const { isLoopbackHostname, tokensEqual } = require('./httpRequestTrust');
 
 /** Default session lifetime. */

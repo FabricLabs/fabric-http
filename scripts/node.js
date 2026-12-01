@@ -16,7 +16,7 @@
 
 'use strict';
 
-require('@fabric/core/functions/fabricHomeEnv').loadFabricHomeEnv();
+require('@fabric/core/types/environment').loadFabricHomeEnv();
 
 // Settings
 const settings = require('../settings/local');

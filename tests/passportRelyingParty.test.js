@@ -3,7 +3,7 @@
 const assert = require('assert');
 const { FIXTURE_SEED } = require('@fabric/core/constants');
 const { importSeed, deriveAccount } = require('@fabric/core/types/key');
-const { signAssertion } = require('@fabric/core/functions/passport');
+const { signAssertion } = require('@fabric/core/types/passport');
 const {
   hashSecret,
   createMemoryStore,
