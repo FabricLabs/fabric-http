@@ -3,8 +3,8 @@
 /**
  * HTTP surface for distributed execution: manifest, epoch status, optional
  * sidechain document, and Beacon Federation signature collection.
- * Not a Fabric type — document APIs live in `@fabric/core/functions/sidechainState`;
- * epoch witnesses in `@fabric/core/functions/beaconFederationSigning`.
+ * Not a Fabric type — document APIs live on `@fabric/core/types/chain` (`Chain.sidechain`);
+ * epoch witnesses on `@fabric/core/types/beacon`.
  * Binds routes on a {@link FabricHTTPServer} via `_addRoute` (same pattern as Hub services).
  *
  * Canonical paths use `/sidechain`. `/statechain` aliases are transitional for one release.
@@ -26,6 +26,9 @@ class FabricDistributedExecutionHTTP extends Service {
    * @param {Function} [settings.getSidechainSnapshots] Returns snapshot index.
    * @param {Function} [settings.listPendingBeaconEpochSignatures] Pending federation rounds.
    * @param {Function} [settings.submitBeaconEpochSignature] Accumulate BIP340 epoch witness.
+   * @param {Function} [settings.getProgram] Compiled Bitcoin Script, Tapscript, or Simplicity program.
+   * @param {Function} [settings.debugProgram] One opcode of the on-chain stack machine.
+   * @param {Function} [settings.submitContractBlock] Round-robin contract block patch.
    */
   constructor (settings = {}) {
     super(settings);
@@ -39,7 +42,10 @@ class FabricDistributedExecutionHTTP extends Service {
       getSidechainJournal: null,
       getSidechainSnapshots: null,
       listPendingBeaconEpochSignatures: null,
-      submitBeaconEpochSignature: null
+      submitBeaconEpochSignature: null,
+      getProgram: null,
+      debugProgram: null,
+      submitContractBlock: null
     }, settings);
   }
 
@@ -81,6 +87,15 @@ class FabricDistributedExecutionHTTP extends Service {
       httpServer._addRoute('GET', `${base}/sidechain/snapshots`, this._handleGetSnapshots.bind(this));
       httpServer._addRoute('GET', `${base}/statechain/snapshots`, this._handleGetSnapshots.bind(this));
     }
+    if (typeof this.settings.getProgram === 'function') {
+      httpServer._addRoute('GET', `${base}/program`, this._handleGetProgram.bind(this));
+    }
+    if (typeof this.settings.debugProgram === 'function') {
+      httpServer._addRoute('POST', `${base}/debug`, this._handleDebugProgram.bind(this));
+    }
+    if (typeof this.settings.submitContractBlock === 'function') {
+      httpServer._addRoute('POST', `${base}/sidechain/blocks`, this._handleSubmitContractBlock.bind(this));
+    }
   }
 
   async _handleManifest (req, res) {
@@ -118,6 +133,40 @@ class FabricDistributedExecutionHTTP extends Service {
       const params = (req && req.body && typeof req.body === 'object') ? req.body : {};
       const body = await Promise.resolve(this.settings.submitBeaconEpochSignature(params, req));
       const err = body && body.status === 'error';
+      res.setHeader('Content-Type', 'application/json');
+      res.status(err ? 400 : 200).send(JSON.stringify(body));
+    } catch (e) {
+      res.status(500).json({ status: 'error', message: e && e.message ? e.message : String(e) });
+    }
+  }
+
+  async _handleGetProgram (req, res) {
+    try {
+      const body = await Promise.resolve(this.settings.getProgram(req));
+      res.setHeader('Content-Type', 'application/json');
+      res.status(200).send(JSON.stringify(body));
+    } catch (e) {
+      res.status(500).json({ status: 'error', message: e && e.message ? e.message : String(e) });
+    }
+  }
+
+  async _handleDebugProgram (req, res) {
+    try {
+      const params = (req && req.body && typeof req.body === 'object') ? req.body : {};
+      const body = await Promise.resolve(this.settings.debugProgram(params, req));
+      const err = body && body.ok === false;
+      res.setHeader('Content-Type', 'application/json');
+      res.status(err ? 400 : 200).send(JSON.stringify(body));
+    } catch (e) {
+      res.status(500).json({ status: 'error', message: e && e.message ? e.message : String(e) });
+    }
+  }
+
+  async _handleSubmitContractBlock (req, res) {
+    try {
+      const params = (req && req.body && typeof req.body === 'object') ? req.body : {};
+      const body = await Promise.resolve(this.settings.submitContractBlock(params, req));
+      const err = body && (body.ok === false || body.status === 'error');
       res.setHeader('Content-Type', 'application/json');
       res.status(err ? 400 : 200).send(JSON.stringify(body));
     } catch (e) {
