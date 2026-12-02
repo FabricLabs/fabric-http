@@ -19,6 +19,9 @@
     <div id="main">
       <h1 class="page-title">Home</h1>
       
+      
+
+      
 
 
 
@@ -61,13 +64,15 @@ npm i --save @fabric/http # Install the @fabric/http dependency
 <pre class="prettyprint source lang-sh"><code>npm ci
 npm run ci   # tests + build:scripts — use before tags / CI
 </code></pre>
-<h3><code>fabric-http</code> CLI (http-server–style)</h3>
-<p>The <code>fabric-http</code> binary serves a directory with Express static middleware (correct <code>Content-Type</code>, caching, <code>ETag</code>, dotfile hiding) plus Fabric services (WebSocket <code>/</code>, JSON-RPC when enabled, peering/WebRTC signaling via the <strong>Hub</strong> rather than legacy PeerJS, etc.). Treat it like <a href="https://www.npmjs.com/package/http-server"><code>http-server</code></a> for the filesystem, with extra endpoints.</p>
-<pre class="prettyprint source lang-sh"><code>npx fabric-http ./dist -p 8080 -a 0.0.0.0
+<h3><code>http</code> CLI (http-server–style)</h3>
+<p>Installed globally (<code>npm i -g @fabric/http</code>), the <code>http</code> command serves a directory with Express static middleware (correct <code>Content-Type</code>, caching, <code>ETag</code>, dotfile hiding) plus Fabric services (WebSocket <code>/</code>, JSON-RPC when enabled, peering/WebRTC signaling via the <strong>Hub</strong> rather than legacy PeerJS, etc.). Treat it like <a href="https://www.npmjs.com/package/http-server"><code>http-server</code></a> for the filesystem, with extra endpoints. <code>fabric-http</code> is the same command, for <code>npx</code> and for machines where <code>http</code> already names something else (HTTPie installs an <code>http</code> too).</p>
+<pre class="prettyprint source lang-sh"><code>http ./dist -p 8080 -a 0.0.0.0
 # cache static assets for one hour (seconds, like http-server -c)
-npx fabric-http ./assets -c 3600
+http ./assets -c 3600
 # client-side routing: serve index.html when no matching file exists
-npx fabric-http ./build --spa
+http ./build --spa
+# without a global install
+npx fabric-http ./dist
 </code></pre>
 <p>Programmatic options on <code>new HTTPServer({ ... })</code> include <code>assets</code> (or <code>path</code> alias for the static root), <code>static: { cacheSeconds, ... }</code>, <code>spaFallback</code>, <code>jsonRpc: { enabled, paths }</code>, <code>cors</code>, and <code>compression</code>. HTTP JSON-RPC (<code>POST /rpc</code>) uses the same <code>_handleCall</code> surface as WebSocket <code>JSONCall</code> when <code>jsonRpc.enabled</code> is true. For a small hub-shaped dev server (default <strong>8099</strong> so it does not take <strong>8080</strong> from a full hub, CORS, <code>POST /services/rpc</code>, <code>hub-mesh-bridge.html</code> for browser extensions), use <strong><code>npm run sample:hub</code></strong> (see <a href="docs/WEBRTC_FABRIC_HTTP.md">docs/WEBRTC_FABRIC_HTTP.md</a>). Set <code>PORT=8080</code> only when no other hub uses that port on the same machine.</p>
 <h3>Programmatic API (server-first)</h3>
@@ -82,6 +87,13 @@ await server.start();
 <li>grouped under <code>require('@fabric/http').protocol</code></li>
 <li>or imported directly from <code>@fabric/http/functions/*</code> when you want a specific helper module</li>
 </ul>
+<h3>Semantic UI theme (Fomantic)</h3>
+<p><code>HTTPServer</code> serves this package's prebuilt Fomantic UI assets (<code>/semantic.min.css</code>, <code>/semantic.min.js</code>, <code>/themes/fabric/…</code>) behind your own <code>assets/</code>, so an app needs no Semantic files for the defaults. Apps that ship their own copy (static or desktop builds) run <code>fabric-http-semantic</code> from their root; it writes <code>assets/semantic*</code>, <code>assets/scripts/semantic*.js</code>, and <code>assets/themes/fabric/</code>. Bundlers can import <code>@fabric/http/assets/semantic.min.css</code> directly.</p>
+<p>To customize, add only the Fomantic site files you change under <code>semantic/site/</code> and install <code>fomantic-ui</code> (an optional peer dependency); <code>fabric-http-semantic</code> then compiles the fabric theme with them on top:</p>
+<pre class="prettyprint source lang-less"><code>/* semantic/site/globals/site.variables */
+@primaryColor: #663399;
+</code></pre>
+<p>The same is available in code from <code>@fabric/http/functions/semanticBuild</code> (<code>run</code>, <code>build</code>, <code>sync</code>).</p>
 <h3>Deterministic avatars (<code>types/avatar</code>)</h3>
 <p><code>@fabric/http</code> includes a deterministic, Gravatar-like <code>Avatar</code> class with a Fabric-themed palette and an academic visual-hash approach inspired by &quot;drunken bishop&quot; / marching-bishop algorithms:</p>
 <pre class="prettyprint source lang-js"><code>const Avatar = require('@fabric/http/types/avatar');
@@ -241,7 +253,7 @@ build a browser version.</p>
 
 
     </div>
-    <nav><h2><a href="index.html">Home</a></h2><h3>Classes</h3><ul><li><a href="App.html">App</a></li><li><a href="Avatar.html">Avatar</a></li><li><a href="Bridge.html">Bridge</a></li><li><a href="Compiler.html">Compiler</a></li><li><a href="Definition.html">Definition</a></li><li><a href="FabricComponent.html">FabricComponent</a></li><li><a href="FabricDistributedExecutionHTTP.html">FabricDistributedExecutionHTTP</a></li><li><a href="FabricHTTPServer.html">FabricHTTPServer</a></li><li><a href="HTTPClient.html">HTTPClient</a></li><li><a href="Hub.html">Hub</a></li><li><a href="Maki.html">Maki</a></li><li><a href="Remote.html">Remote</a></li><li><a href="Resource.html">Resource</a></li><li><a href="Router.html">Router</a></li><li><a href="SPA.html">SPA</a></li><li><a href="Site.html">Site</a></li><li><a href="Stash.html">Stash</a></li><li><a href="UI.html">UI</a></li><li><a href="Wallet.html">Wallet</a></li></ul><h3>Global</h3><ul><li><a href="global.html#FABRIC_AMP_MAGIC">FABRIC_AMP_MAGIC</a></li><li><a href="global.html#Server">Server</a></li><li><a href="global.html#acceptFirstHtmlNavigation">acceptFirstHtmlNavigation</a></li><li><a href="global.html#compression">compression</a></li><li><a href="global.html#cors">cors</a></li><li><a href="global.html#fabricHttpStaticSetHeaders">fabricHttpStaticSetHeaders</a></li><li><a href="global.html#jsonBodyLargePaths">jsonBodyLargePaths</a></li><li><a href="global.html#jsonBodyLimit">jsonBodyLimit</a></li><li><a href="global.html#jsonBodyLimitDefault">jsonBodyLimitDefault</a></li><li><a href="global.html#jsonRpc">jsonRpc</a></li><li><a href="global.html#merge">merge</a></li><li><a href="global.html#mergeStaticSetHeaders">mergeStaticSetHeaders</a></li><li><a href="global.html#payments">payments</a></li><li><a href="global.html#resolveAppAssetsDir">resolveAppAssetsDir</a></li><li><a href="global.html#resolveFabricHttpPackageAssetsDir">resolveFabricHttpPackageAssetsDir</a></li><li><a href="global.html#resolvedPathUnderStaticRoot">resolvedPathUnderStaticRoot</a></li><li><a href="global.html#sitemap">sitemap</a></li><li><a href="global.html#static">static</a></li><li><a href="global.html#webrtc">webrtc</a></li></ul></nav>
+    <nav><h2><a href="index.html">Home</a></h2><h3>Classes</h3><ul><li><a href="App.html">App</a></li><li><a href="Avatar.html">Avatar</a></li><li><a href="Bridge.html">Bridge</a></li><li><a href="Compiler.html">Compiler</a></li><li><a href="Definition.html">Definition</a></li><li><a href="FabricComponent.html">FabricComponent</a></li><li><a href="FabricDistributedExecutionHTTP.html">FabricDistributedExecutionHTTP</a></li><li><a href="FabricHTTPServer.html">FabricHTTPServer</a></li><li><a href="HTTPClient.html">HTTPClient</a></li><li><a href="Hub.html">Hub</a></li><li><a href="Maki.html">Maki</a></li><li><a href="Remote.html">Remote</a></li><li><a href="Resource.html">Resource</a></li><li><a href="Router.html">Router</a></li><li><a href="SPA.html">SPA</a></li><li><a href="Site.html">Site</a></li><li><a href="Stash.html">Stash</a></li><li><a href="UI.html">UI</a></li><li><a href="Wallet.html">Wallet</a></li></ul><h3>Global</h3><ul><li><a href="global.html#FABRIC_AMP_MAGIC">FABRIC_AMP_MAGIC</a></li><li><a href="global.html#Server">Server</a></li><li><a href="global.html#acceptFirstHtmlNavigation">acceptFirstHtmlNavigation</a></li><li><a href="global.html#compression">compression</a></li><li><a href="global.html#cors">cors</a></li><li><a href="global.html#fabricHttpStaticSetHeaders">fabricHttpStaticSetHeaders</a></li><li><a href="global.html#jsonBodyLargePaths">jsonBodyLargePaths</a></li><li><a href="global.html#jsonBodyLimit">jsonBodyLimit</a></li><li><a href="global.html#jsonBodyLimitDefault">jsonBodyLimitDefault</a></li><li><a href="global.html#jsonRpc">jsonRpc</a></li><li><a href="global.html#keepSignedBody">keepSignedBody</a></li><li><a href="global.html#merge">merge</a></li><li><a href="global.html#mergeStaticSetHeaders">mergeStaticSetHeaders</a></li><li><a href="global.html#payments">payments</a></li><li><a href="global.html#resolveAppAssetsDir">resolveAppAssetsDir</a></li><li><a href="global.html#resolveFabricHttpPackageAssetsDir">resolveFabricHttpPackageAssetsDir</a></li><li><a href="global.html#resolvedPathUnderStaticRoot">resolvedPathUnderStaticRoot</a></li><li><a href="global.html#sitemap">sitemap</a></li><li><a href="global.html#static">static</a></li><li><a href="global.html#webrtc">webrtc</a></li></ul></nav>
     <br class="clear" />
     <footer>
         <a href="https://github.com/FabricLabs/web">git://</a> &middot; <a href="https://chat.fabric.pub/#/room/#web:fabric.pub">Community</a>
