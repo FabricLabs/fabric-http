@@ -1,7 +1,7 @@
 {
   "name": "@fabric/http",
   "chat": "https://chat.fabric.pub/#/room/#web:fabric.pub",
-  "source": "https://github.com/FabricLabs/web",
+  "source": "https://github.com/FabricLabs/fabric-http",
   "templates": {
     "default": {
       "layoutFile": "assets/docs.tmpl"

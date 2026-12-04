@@ -559,7 +559,7 @@ Edge node composed of the one HTTP server.
 
 The HTTP listener, WebSocket, and JSON-RPC methods are [FabricHTTPServer](#FabricHTTPServer).
 The application contract (sessions, peers, entities) is
-[ApplicationService](ApplicationService), mounted with `define()` before listen.
+[ApplicationService](#ApplicationService), mounted with `define()` before listen.
 This class does not build an Express app of its own.
 
 **Kind**: global class  
@@ -576,7 +576,7 @@ This class does not build an Express app of its own.
 
 | Param | Type | Description |
 | --- | --- | --- |
-| [configuration] | <code>Object</code> | Passed to [FabricHTTPServer](#FabricHTTPServer), minus `resources` (those are the application service). |
+| [configuration] | <code>Object</code> | Passed to [FabricHTTPServer](#FabricHTTPServer), minus `resources`, which `start()` defines after the application contract. |
 
 <a name="Hub+define"></a>
 
@@ -593,7 +593,7 @@ Add another resource to the same server, on the application contract.
 <a name="Hub+start"></a>
 
 ### hub.start() ⇒ [<code>Promise.&lt;Hub&gt;</code>](#Hub)
-Bind the application contract and listen.
+Bind the application contract, define the configured `resources`, and listen.
 
 **Kind**: instance method of [<code>Hub</code>](#Hub)  
 <a name="Hub+stop"></a>

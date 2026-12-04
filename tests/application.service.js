@@ -115,4 +115,16 @@ describe('ApplicationService', function () {
     assert.ok(hub.application instanceof ApplicationService);
     assert.strictEqual(hub.express, undefined);
   });
+
+  it('Hub defines configured resources after the application contract', async function () {
+    const hub = new Hub({ listen: false, port: 1, path: storePath(), resources: { Widget: { name: 'Widget', routes: { list: '/widgets' } } } });
+    const defined = [];
+    hub.http.define = async (name) => { defined.push(name); return hub.http; };
+    hub.http.start = async () => hub.http;
+    await hub.start();
+    const app = Object.keys(ApplicationService.RESOURCES);
+    assert.deepStrictEqual(defined.slice(0, app.length), app);
+    assert.strictEqual(defined[defined.length - 1], 'Widget');
+    assert.ok(!(hub instanceof require('@fabric/core/types/oracle')), 'no unused Oracle machine');
+  });
 });
