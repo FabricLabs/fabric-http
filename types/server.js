@@ -449,6 +449,7 @@ class FabricHTTPServer extends Service {
 
     // Setup for Express application
     this.express = express();
+    if (this.settings.security?.poweredBy === false) this.express.disable('x-powered-by');
     // TODO: enable cross-shard sessions
     this.sessions = session({
       resave: true,

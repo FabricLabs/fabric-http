@@ -9,7 +9,7 @@ const ApplicationService = require('../services/application');
  *
  * The HTTP listener, WebSocket, and JSON-RPC methods are {@link FabricHTTPServer}.
  * The application contract (sessions, peers, entities) is
- * {@link ApplicationService}, mounted with `define()` before listen; any
+ * ApplicationService, mounted with `define()` before listen; any
  * `resources` in the configuration are defined on the same server after it.
  * This class does not build an Express app of its own.
  */
@@ -26,6 +26,7 @@ class Hub extends Service {
     // contract already mounts is refused there rather than half-defined here.
     delete httpSettings.resources;
     this.extraResources = Object.assign({}, configuration.resources || {});
+    this._mountedExtraResources = new Set();
 
     this.http = new FabricHTTPServer(httpSettings);
     this.application = new ApplicationService();
@@ -44,15 +45,15 @@ class Hub extends Service {
   }
 
   /**
-   * Bind the application contract and listen.
+   * Bind the application contract, define the configured `resources`, and listen.
    * @returns {Promise<Hub>}
    */
   async start () {
-    if (!this.application.bound) {
-      await this.application.bind(this.http);
-      for (const [name, definition] of Object.entries(this.extraResources)) {
-        await this.http.define(name, definition);
-      }
+    if (!this.application.bound) await this.application.bind(this.http);
+    for (const [name, definition] of Object.entries(this.extraResources)) {
+      if (this._mountedExtraResources.has(name)) continue;
+      await this.http.define(name, definition);
+      this._mountedExtraResources.add(name);
     }
     await this.http.start();
     return this;
