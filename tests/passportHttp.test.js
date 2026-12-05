@@ -4,7 +4,8 @@ const assert = require('assert');
 const http = require('http');
 const { FIXTURE_SEED } = require('@fabric/core/constants');
 const { importSeed, deriveAccount } = require('@fabric/core/types/key');
-const { signAssertion } = require('@fabric/core/types/passport');
+const { signAssertion, pairwiseIdentityKey } = require('@fabric/core/types/passport');
+const { fabricIdentityIdFromPubkeyHex } = require('@fabric/core/functions/fabricIdentitySchnorr');
 const { createPassportRelyingParty } = require('../functions/passportRelyingParty');
 const { createPassportHttp, passportOutdated, SESSION_COOKIE, BINDING_COOKIE } = require('../functions/passportHttp');
 
@@ -12,9 +13,11 @@ const SITE = 'https://site.example';
 const OTHER_SITE = 'https://other.example';
 const ACCOUNT = deriveAccount(importSeed(FIXTURE_SEED), { account: 0, network: 'regtest' });
 const HOST_ACCOUNT = deriveAccount(importSeed(FIXTURE_SEED), { account: 3, network: 'regtest' });
+// Passport signs in with one identity per site (core `pairwiseIdentityKey`).
+const ACCOUNT_AT_SITE = pairwiseIdentityKey(ACCOUNT.identity.key, { origin: SITE });
 
-function sign (challenge, origin, key = ACCOUNT.identity.key, signer = 'passport') {
-  return signAssertion({ challenge, origin, signer, network: 'regtest' }, key).uri;
+function sign (challenge, origin, key = ACCOUNT.identity.key, signer = 'passport', identity) {
+  return signAssertion({ challenge, origin, signer, network: 'regtest', identity }, key).uri;
 }
 
 /** The same frame under another opcode, unsigned (e.g. v1 `SITE_LOGIN_RESPONSE` 0x4231). */
@@ -197,7 +200,7 @@ describe('passportHttp', function () {
     });
     assert.strictEqual(signedIn.status, 200, JSON.stringify(signedIn.body));
     assert.strictEqual(signedIn.body.token, undefined);
-    assert.strictEqual(signedIn.body.session.identity.pubkey, ACCOUNT.identity.pubkey);
+    assert.strictEqual(signedIn.body.session.identity.pubkey, ACCOUNT_AT_SITE.pubkey);
     const session = cookieValue(signedIn, SESSION_COOKIE);
     assert.match(session.line, /HttpOnly/);
     assert.match(session.line, /SameSite=Strict/);
@@ -206,7 +209,7 @@ describe('passportHttp', function () {
       headers: { cookie: `${SESSION_COOKIE}=${session.value}` }
     });
     assert.strictEqual(current.status, 200);
-    assert.strictEqual(current.body.session.identity.id, ACCOUNT.identity.id);
+    assert.strictEqual(current.body.session.identity.id, fabricIdentityIdFromPubkeyHex(ACCOUNT_AT_SITE.pubkey));
 
     const ended = await request(server, 'DELETE', '/sessions/current', {
       headers: { origin: SITE, cookie: `${SESSION_COOKIE}=${session.value}` }
@@ -377,7 +380,7 @@ describe('passportHttp', function () {
         rp: { pinnedOrigins: [] },
         http: {
           selfOrigins: ['http://127.0.0.1:8080'],
-          selfSign: async ({ challenge, origin }) => sign(challenge, origin, HOST_ACCOUNT.identity.key, 'hub')
+          selfSign: async ({ challenge, origin }) => sign(challenge, origin, HOST_ACCOUNT.identity.key, 'hub', 'main')
         }
       });
       selfOrigin = 'http://127.0.0.1:8080';
@@ -410,7 +413,7 @@ describe('passportHttp', function () {
       await start({
         http: {
           selfOrigins: [SITE],
-          selfSign: async ({ challenge, origin }) => sign(challenge, origin, HOST_ACCOUNT.identity.key, 'hub')
+          selfSign: async ({ challenge, origin }) => sign(challenge, origin, HOST_ACCOUNT.identity.key, 'hub', 'main')
         }
       });
       const res = await request(server, 'POST', '/sessions/self', { headers: { origin: SITE }, body: {} });
