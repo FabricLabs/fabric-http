@@ -127,4 +127,32 @@ describe('ApplicationService', function () {
     assert.strictEqual(defined[defined.length - 1], 'Widget');
     assert.ok(!(hub instanceof require('@fabric/core/types/oracle')), 'no unused Oracle machine');
   });
+
+  it('Hub retries a failed extra resource before mounting later resources and starting HTTP', async function () {
+    const hub = new Hub({
+      listen: false,
+      port: 1,
+      path: storePath(),
+      resources: {
+        Widget: { name: 'Widget' },
+        Gadget: { name: 'Gadget', components: { list: 'unknown-test-component' } },
+        Tool: { name: 'Tool' }
+      }
+    });
+    let starts = 0;
+    hub.http.start = async () => { starts++; return hub.http; };
+
+    await assert.rejects(() => hub.start(), /Unknown component: unknown-test-component/);
+    const widget = hub.http.resources.get('Widget');
+    assert.ok(widget);
+    assert.strictEqual(hub.http.resources.has('Tool'), false);
+    assert.strictEqual(starts, 0);
+
+    hub.extraResources.Gadget = { name: 'Gadget' };
+    await hub.start();
+    assert.strictEqual(hub.http.resources.get('Widget'), widget);
+    assert.ok(hub.http.resources.has('Gadget'));
+    assert.ok(hub.http.resources.has('Tool'));
+    assert.strictEqual(starts, 1);
+  });
 });

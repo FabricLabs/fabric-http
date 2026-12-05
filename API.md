@@ -31,7 +31,8 @@ SHA-256(input), accumulating visit counts to produce a stable identicon.</p>
 <dd><p>Edge node composed of the one HTTP server.</p>
 <p>The HTTP listener, WebSocket, and JSON-RPC methods are <a href="#FabricHTTPServer">FabricHTTPServer</a>.
 The application contract (sessions, peers, entities) is
-<a href="ApplicationService">ApplicationService</a>, mounted with <code>define()</code> before listen.
+ApplicationService, mounted with <code>define()</code> before listen; any
+<code>resources</code> in the configuration are defined on the same server after it.
 This class does not build an Express app of its own.</p>
 </dd>
 <dt><a href="#Maki">Maki</a> : <code>Object</code></dt>
@@ -559,7 +560,8 @@ Edge node composed of the one HTTP server.
 
 The HTTP listener, WebSocket, and JSON-RPC methods are [FabricHTTPServer](#FabricHTTPServer).
 The application contract (sessions, peers, entities) is
-[ApplicationService](#ApplicationService), mounted with `define()` before listen.
+ApplicationService, mounted with `define()` before listen; any
+`resources` in the configuration are defined on the same server after it.
 This class does not build an Express app of its own.
 
 **Kind**: global class  
@@ -576,7 +578,8 @@ This class does not build an Express app of its own.
 
 | Param | Type | Description |
 | --- | --- | --- |
-| [configuration] | <code>Object</code> | Passed to [FabricHTTPServer](#FabricHTTPServer), minus `resources`, which `start()` defines after the application contract. |
+| [configuration] | <code>Object</code> | Passed to [FabricHTTPServer](#FabricHTTPServer), minus `resources`. |
+| [configuration.resources] | <code>Object</code> | More resources, `{ name: definition }`, defined on the server at `start()` after the application contract. |
 
 <a name="Hub+define"></a>
 
