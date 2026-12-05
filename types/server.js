@@ -449,6 +449,7 @@ class FabricHTTPServer extends Service {
 
     // Setup for Express application
     this.express = express();
+    if (this.settings.security?.poweredBy === false) this.express.disable('x-powered-by');
     // TODO: enable cross-shard sessions
     this.sessions = session({
       resave: true,
@@ -1836,7 +1837,9 @@ class FabricHTTPServer extends Service {
       ? security.frameAncestors
       : undefined;
     attachFrameAncestors(res, framePolicy === false ? false : framePolicy);
-    res.header('X-Powered-By', '@fabric/http');
+    // `security.poweredBy: false` names no stack at all, Express's own header included.
+    if (security.poweredBy === false) res.removeHeader('X-Powered-By');
+    else res.header('X-Powered-By', '@fabric/http');
     if (this.settings.cors) {
       res.header('Access-Control-Allow-Origin', '*');
       res.header('Access-Control-Allow-Headers', 'accept, content-type, authorization, x-fabric-identity, x-fabric-poll-secret');

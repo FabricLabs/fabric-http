@@ -27,10 +27,13 @@ SHA-256(input), accumulating visit counts to produce a stable identicon.</p>
 <dd></dd>
 <dt><a href="#FabricDistributedExecutionHTTP">FabricDistributedExecutionHTTP</a></dt>
 <dd></dd>
-<dt><a href="#Hub">Hub</a> ⇐ <code>Oracle</code></dt>
-<dd><p>The <a href="#Hub">Hub</a> is a temporary class in the Fabric HTTP library
-which handles WebRTC and WebSocket connections, wrapping the core
-<a href="Fabric">Fabric</a> protocol for legacy web clients (including browsers).</p>
+<dt><a href="#Hub">Hub</a></dt>
+<dd><p>Edge node composed of the one HTTP server.</p>
+<p>The HTTP listener, WebSocket, and JSON-RPC methods are <a href="#FabricHTTPServer">FabricHTTPServer</a>.
+The application contract (sessions, peers, entities) is
+ApplicationService, mounted with <code>define()</code> before listen; any
+<code>resources</code> in the configuration are defined on the same server after it.
+This class does not build an Express app of its own.</p>
 </dd>
 <dt><a href="#Maki">Maki</a> : <code>Object</code></dt>
 <dd><p>Maki makes building beautiful apps a breeze.</p>
@@ -199,7 +202,7 @@ and <code>enabled</code> is true (see <code>/services/test</code> when <code>exp
 <dt><a href="#merge">merge</a></dt>
 <dd><p>HTTP surface for distributed execution: manifest, epoch status, optional
 sidechain document, and Beacon Federation signature collection.
-Not a Fabric type — document APIs live in <code>@fabric/core/functions/sidechainState</code>;
+Not a Fabric type — document APIs live on <code>@fabric/core/types/chain</code> (<code>Chain.sidechain</code>);
 epoch witnesses on <code>@fabric/core/types/beacon</code>.
 Binds routes on a <a href="#FabricHTTPServer">FabricHTTPServer</a> via <code>_addRoute</code> (same pattern as Hub services).</p>
 <p>Canonical paths use <code>/sidechain</code>. <code>/statechain</code> aliases are transitional for one release.</p>
@@ -222,6 +225,9 @@ Binds routes on a <a href="#FabricHTTPServer">FabricHTTPServer</a> via <code>_ad
 ## Functions
 
 <dl>
+<dt><a href="#keepSignedBody">keepSignedBody()</a></dt>
+<dd><p>Body-parser <code>verify</code>: keep the bytes of a request signed as a Passport peer session.</p>
+</dd>
 <dt><a href="#resolvedPathUnderStaticRoot">resolvedPathUnderStaticRoot(relativeCandidate, staticRoot)</a> ⇒ <code>string</code> | <code>null</code></dt>
 <dd><p>Resolve <code>relativeCandidate</code> under <code>staticRoot</code> and reject <code>..</code> / absolute escape attempts.</p>
 </dd>
@@ -532,6 +538,9 @@ Generate an HTML representation of the component.
 | [settings.getSidechainSnapshots] | <code>function</code> |  | Returns snapshot index. |
 | [settings.listPendingBeaconEpochSignatures] | <code>function</code> |  | Pending federation rounds. |
 | [settings.submitBeaconEpochSignature] | <code>function</code> |  | Accumulate BIP340 epoch witness. |
+| [settings.getProgram] | <code>function</code> |  | Compiled Bitcoin Script, Tapscript, or Simplicity program. |
+| [settings.debugProgram] | <code>function</code> |  | One opcode of the on-chain stack machine. |
+| [settings.submitContractBlock] | <code>function</code> |  | Round-robin contract block patch. |
 
 <a name="FabricDistributedExecutionHTTP+bind"></a>
 
@@ -546,33 +555,54 @@ Register routes on an HTTP server instance.
 
 <a name="Hub"></a>
 
-## Hub ⇐ <code>Oracle</code>
-The [Hub](#Hub) composes the one [FabricHTTPServer](#FabricHTTPServer).
-WebSocket and JSON-RPC stay on that server. The application contract
-(sessions, peers, entities) is `services/application.js`, mounted
-with `define()` before listen.
+## Hub
+Edge node composed of the one HTTP server.
+
+The HTTP listener, WebSocket, and JSON-RPC methods are [FabricHTTPServer](#FabricHTTPServer).
+The application contract (sessions, peers, entities) is
+ApplicationService, mounted with `define()` before listen; any
+`resources` in the configuration are defined on the same server after it.
+This class does not build an Express app of its own.
 
 **Kind**: global class  
-**Extends**: <code>Oracle</code>  
 
-* [Hub](#Hub) ⇐ <code>Oracle</code>
-    * [new Hub(configuration)](#new_Hub_new)
-    * [.start()](#Hub+start)
+* [Hub](#Hub)
+    * [new Hub([configuration])](#new_Hub_new)
+    * [.define(name, [definition])](#Hub+define) ⇒ [<code>Promise.&lt;FabricHTTPServer&gt;</code>](#FabricHTTPServer)
+    * [.start()](#Hub+start) ⇒ [<code>Promise.&lt;Hub&gt;</code>](#Hub)
+    * [.stop()](#Hub+stop) ⇒ [<code>Promise.&lt;Hub&gt;</code>](#Hub)
 
 <a name="new_Hub_new"></a>
 
-### new Hub(configuration)
-Create an instance of the Hub.
-
+### new Hub([configuration])
 
 | Param | Type | Description |
 | --- | --- | --- |
-| configuration | <code>Object</code> | Settings for the [Hub](#Hub). |
+| [configuration] | <code>Object</code> | Passed to [FabricHTTPServer](#FabricHTTPServer), minus `resources`. |
+| [configuration.resources] | <code>Object</code> | More resources, `{ name: definition }`, defined on the server at `start()` after the application contract. |
+
+<a name="Hub+define"></a>
+
+### hub.define(name, [definition]) ⇒ [<code>Promise.&lt;FabricHTTPServer&gt;</code>](#FabricHTTPServer)
+Add another resource to the same server, on the application contract.
+
+**Kind**: instance method of [<code>Hub</code>](#Hub)  
+
+| Param | Type |
+| --- | --- |
+| name | <code>String</code> | 
+| [definition] | <code>Object</code> | 
 
 <a name="Hub+start"></a>
 
-### hub.start()
-Start the [Hub](#Hub) and listen for incoming connections.
+### hub.start() ⇒ [<code>Promise.&lt;Hub&gt;</code>](#Hub)
+Bind the application contract, define the configured `resources`, and listen.
+
+**Kind**: instance method of [<code>Hub</code>](#Hub)  
+<a name="Hub+stop"></a>
+
+### hub.stop() ⇒ [<code>Promise.&lt;Hub&gt;</code>](#Hub)
+Stop the HTTP server.
 
 **Kind**: instance method of [<code>Hub</code>](#Hub)  
 <a name="Maki"></a>
@@ -804,12 +834,17 @@ Fabric Service for exposing an [Application](Application) to clients over HTTP.
 
 * [FabricHTTPServer](#FabricHTTPServer) ⇐ <code>Service</code>
     * [new FabricHTTPServer([settings])](#new_FabricHTTPServer_new)
+    * [._passportPeer](#FabricHTTPServer+_passportPeer)
     * [.resources](#FabricHTTPServer+resources) : <code>Map.&lt;string, Resource&gt;</code>
     * [._optionsEnricher](#FabricHTTPServer+_optionsEnricher) : <code>null</code> \| <code>function</code>
     * [.webrtcPeerSecrets](#FabricHTTPServer+webrtcPeerSecrets) : <code>Map.&lt;string, string&gt;</code>
     * [.webrtcPeerList](#FabricHTTPServer+webrtcPeerList) ⇒ <code>Array</code>
     * [.define(name, [definition])](#FabricHTTPServer+define) ⇒ [<code>Promise.&lt;FabricHTTPServer&gt;</code>](#FabricHTTPServer)
     * [._isJsonRpcTransportAuthorized(req)](#FabricHTTPServer+_isJsonRpcTransportAuthorized) ⇒ <code>boolean</code>
+    * [.allowWebSocketOrigins(origins)](#FabricHTTPServer+allowWebSocketOrigins) ⇒ [<code>FabricHTTPServer</code>](#FabricHTTPServer)
+    * [._verifyWebSocketOrigin(info)](#FabricHTTPServer+_verifyWebSocketOrigin) ⇒ <code>boolean</code>
+    * [._registerMethod(name, method, [options])](#FabricHTTPServer+_registerMethod)
+    * [.attachPassportPeer(passportPeer, [options])](#FabricHTTPServer+attachPassportPeer) ⇒ <code>HTTPServer</code>
     * [._getWebRtcLimits()](#FabricHTTPServer+_getWebRtcLimits) ⇒ <code>Object</code>
     * [._normalizeWebRtcMeta(raw, maxBytes)](#FabricHTTPServer+_normalizeWebRtcMeta) ⇒ <code>Object</code> \| <code>null</code>
     * [._handleWebSocket(socket, request)](#FabricHTTPServer+_handleWebSocket) ⇒ <code>WebSocket</code>
@@ -838,6 +873,12 @@ Create an instance of the HTTP server.
 | [settings.name] | <code>String</code> | <code>&quot;FabricHTTPServer&quot;</code> | User-friendly name of this server. |
 | [settings.port] | <code>Number</code> | <code>9999</code> | Port to listen for HTTP connections on. |
 
+<a name="FabricHTTPServer+_passportPeer"></a>
+
+### fabricHTTPServer.\_passportPeer
+Passport peer sessions (`functions/passportPeer`), when the host attaches one.
+
+**Kind**: instance property of [<code>FabricHTTPServer</code>](#FabricHTTPServer)  
 <a name="FabricHTTPServer+resources"></a>
 
 ### fabricHTTPServer.resources : <code>Map.&lt;string, Resource&gt;</code>
@@ -885,6 +926,62 @@ WebSocket handshake may also use `settings.websocket` client token (query / Bear
 | Param | Type | Description |
 | --- | --- | --- |
 | req | <code>Object</code> | Node.js `IncomingMessage` (HTTP upgrade or Express `req`). |
+
+<a name="FabricHTTPServer+allowWebSocketOrigins"></a>
+
+### fabricHTTPServer.allowWebSocketOrigins(origins) ⇒ [<code>FabricHTTPServer</code>](#FabricHTTPServer)
+Add browser origins that may open a WebSocket when no `verifyOrigin` hook
+is set. Passport mounts its pinned origins here.
+
+**Kind**: instance method of [<code>FabricHTTPServer</code>](#FabricHTTPServer)  
+
+| Param | Type |
+| --- | --- |
+| origins | <code>Array.&lt;string&gt;</code> \| <code>string</code> | 
+
+<a name="FabricHTTPServer+_verifyWebSocketOrigin"></a>
+
+### fabricHTTPServer.\_verifyWebSocketOrigin(info) ⇒ <code>boolean</code>
+Which upgrade requests to accept by `Origin`. An embedding app's
+`settings.websocket.verifyOrigin(req)` decides when it is set: only `true`
+accepts, and a throw or a promise refuses. Without that hook, a missing
+`Origin` (not a browser) and a page on this host are accepted, and any
+other origin must be pinned (`passport.pinnedOrigins` or
+`websocket.allowedOrigins`).
+
+**Kind**: instance method of [<code>FabricHTTPServer</code>](#FabricHTTPServer)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| info | <code>Object</code> | `ws` verifyClient info (`{ origin, secure, req }`) |
+
+<a name="FabricHTTPServer+_registerMethod"></a>
+
+### fabricHTTPServer.\_registerMethod(name, method, [options])
+Register a JSON-RPC method.
+
+**Kind**: instance method of [<code>FabricHTTPServer</code>](#FabricHTTPServer)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| name | <code>string</code> |  |
+| method | <code>function</code> |  |
+| [options] | <code>Object</code> |  |
+| [options.withContext] | <code>boolean</code> | Call as `method(context, ...params)`, where   `context` is `{ passport, transportAuthorized, connection }`: `passport` is the Passport   peer session the call was signed for (`functions/passportPeer`), or null; `connection`   is the WebSocket the call came in on, or null over HTTP. Both come only from   `call[HTTPServer.CALL_CONTEXT]`, never from fields a client can put in a call. |
+
+<a name="FabricHTTPServer+attachPassportPeer"></a>
+
+### fabricHTTPServer.attachPassportPeer(passportPeer, [options]) ⇒ <code>HTTPServer</code>
+Answer Passport peer sign-ins on this server: on its WebSockets, on
+`GET|POST /sessions/peer` (HTTP handshake), and on any request carrying
+`X-Fabric-Request`, which then has `req.passportSession` (or gets 401).
+
+**Kind**: instance method of [<code>FabricHTTPServer</code>](#FabricHTTPServer)  
+
+| Param | Type | Description |
+| --- | --- | --- |
+| passportPeer | <code>object</code> | From `createPassportPeer`. |
+| [options] | <code>Object</code> | `createPassportPeerHttp` options; `routes: false` skips the routes. |
 
 <a name="FabricHTTPServer+_getWebRtcLimits"></a>
 
@@ -1265,7 +1362,7 @@ Extra POST paths that may use `jsonBodyLimit` (always includes `/services/rpc`).
 ## merge
 HTTP surface for distributed execution: manifest, epoch status, optional
 sidechain document, and Beacon Federation signature collection.
-Not a Fabric type — document APIs live in `@fabric/core/functions/sidechainState`;
+Not a Fabric type — document APIs live on `@fabric/core/types/chain` (`Chain.sidechain`);
 epoch witnesses on `@fabric/core/types/beacon`.
 Binds routes on a [FabricHTTPServer](#FabricHTTPServer) via `_addRoute` (same pattern as Hub services).
 
@@ -1290,6 +1387,12 @@ Main package export (`require('@fabric/http')`):
 - **protocol** — optional grouped helper modules for advanced transport/payment integrations.
 
 **Kind**: global constant  
+<a name="keepSignedBody"></a>
+
+## keepSignedBody()
+Body-parser `verify`: keep the bytes of a request signed as a Passport peer session.
+
+**Kind**: global function  
 <a name="resolvedPathUnderStaticRoot"></a>
 
 ## resolvedPathUnderStaticRoot(relativeCandidate, staticRoot) ⇒ <code>string</code> \| <code>null</code>

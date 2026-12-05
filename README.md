@@ -38,7 +38,7 @@ http ./assets -c 3600
 # client-side routing: serve index.html when no matching file exists
 http ./build --spa
 # without a global install
-npx fabric-http ./dist
+npx --package=@fabric/http fabric-http ./dist
 ```
 
 Programmatic options on `new HTTPServer({ ... })` include `assets` (or `path` alias for the static root), `static: { cacheSeconds, ... }`, `spaFallback`, `jsonRpc: { enabled, paths }`, `cors`, and `compression`. HTTP JSON-RPC (`POST /rpc`) uses the same `_handleCall` surface as WebSocket `JSONCall` when `jsonRpc.enabled` is true. For a small hub-shaped dev server (default **8099** so it does not take **8080** from a full hub, CORS, `POST /services/rpc`, `hub-mesh-bridge.html` for browser extensions), use **`npm run sample:hub`** (see [docs/WEBRTC_FABRIC_HTTP.md](docs/WEBRTC_FABRIC_HTTP.md)). Set `PORT=8080` only when no other hub uses that port on the same machine.
