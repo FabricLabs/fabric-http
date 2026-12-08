@@ -3,7 +3,8 @@
 const assert = require('assert');
 const { FIXTURE_SEED } = require('@fabric/core/constants');
 const { importSeed, deriveAccount } = require('@fabric/core/types/key');
-const { signAssertion } = require('@fabric/core/types/passport');
+const { signAssertion, pairwiseIdentityKey } = require('@fabric/core/types/passport');
+const { fabricIdentityIdFromPubkeyHex } = require('@fabric/core/functions/fabricIdentitySchnorr');
 const {
   hashSecret,
   createMemoryStore,
@@ -13,6 +14,8 @@ const {
 const SITE = 'https://site.example';
 const OTHER_SITE = 'https://other.example';
 const ACCOUNT = deriveAccount(importSeed(FIXTURE_SEED), { account: 0, network: 'regtest' });
+// Passport signs in with one identity per site (core `pairwiseIdentityKey`).
+const ACCOUNT_AT_SITE = pairwiseIdentityKey(ACCOUNT.identity.key, { origin: SITE });
 
 function sign (issued, params = {}) {
   return signAssertion(Object.assign({
@@ -95,7 +98,7 @@ describe('passportRelyingParty', function () {
     const verified = await rp.redeem(issued.bindingSecret, assertion);
     assert.strictEqual(verified.ok, true, verified.error);
     assert.strictEqual(verified.origin, SITE);
-    assert.strictEqual(verified.identity.pubkey, ACCOUNT.identity.pubkey);
+    assert.strictEqual(verified.identity.pubkey, ACCOUNT_AT_SITE.pubkey);
     const again = await rp.redeem(issued.bindingSecret, assertion);
     assert.strictEqual(again.ok, false);
   });
@@ -164,7 +167,7 @@ describe('passportRelyingParty', function () {
     const { token, session } = await rp.issueSession(verified, { member: 'm1' });
     assert.deepStrictEqual(keys, [hashSecret(token)]);
     assert.strictEqual(session.member, 'm1');
-    assert.strictEqual((await rp.readSession(token)).identityId, ACCOUNT.identity.id);
+    assert.strictEqual((await rp.readSession(token)).identityId, fabricIdentityIdFromPubkeyHex(ACCOUNT_AT_SITE.pubkey));
     assert.strictEqual(await rp.readSession(keys[0]), null);
     const view = rp.sessionView(session);
     assert.strictEqual(JSON.stringify(view).includes(token), false);
