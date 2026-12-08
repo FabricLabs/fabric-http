@@ -1,23 +1,15 @@
 $ npm i --allow-git=all
 npm warn deprecated clone-buffer@1.0.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 
-added 1075 packages, and audited 1076 packages in 29s
+added 1063 packages, and audited 1064 packages in 27s
 
-191 packages are looking for funding
+189 packages are looking for funding
   run `npm fund` for details
 
-7 low severity vulnerabilities
-
-To address issues that do not require attention, run:
-  npm audit fix
-
-To address all issues (including breaking changes), run:
-  npm audit fix --force
-
-Run `npm audit` for details.
+found 0 vulnerabilities
 npm warn install-scripts 3 packages had install scripts blocked because they are not covered by allowScripts:
 npm warn install-scripts   @fabric/core@0.1.0 (install: node scripts/install-native.js)
-npm warn install-scripts   puppeteer@25.18.1 (postinstall: node install.mjs)
+npm warn install-scripts   puppeteer@26.0.0 (postinstall: node install.mjs)
 npm warn install-scripts   fsevents@2.3.3 (install: node-gyp rebuild)
 npm warn install-scripts
 npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
