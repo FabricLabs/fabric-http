@@ -151,7 +151,7 @@
     "pug": "=3.0.3",
     "pug-lexer": "=5.0.1",
     "pug-parser": "=6.0.0",
-    "puppeteer": "=24.37.5",
+    "puppeteer": "=26.0.0",
     "querystring-es3": "=0.2.1",
     "stoppable": "=1.1.0",
     "stream-browserify": "=3.0.0",
