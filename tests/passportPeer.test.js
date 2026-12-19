@@ -11,6 +11,7 @@ const Message = require('@fabric/core/types/message');
 const passport = require('@fabric/core/types/passport');
 const { FIXTURE_SEED } = require('@fabric/core/constants');
 const { importSeed, deriveAccount } = require('@fabric/core/types/key');
+const { fabricIdentityIdFromPubkeyHex } = require('@fabric/core/functions/fabricIdentitySchnorr');
 
 const HTTPServer = require('../types/server');
 const { createPassportPeer, isPassportPeerFrame } = require('../functions/passportPeer');
@@ -26,6 +27,10 @@ const MASTER = importSeed(FIXTURE_SEED);
 const USER = deriveAccount(MASTER, { account: 0, network: 'regtest' });
 const PEER = deriveAccount(MASTER, { account: 3, network: 'regtest' }).identity.key;
 const OTHER = deriveAccount(MASTER, { account: 4, network: 'regtest' }).identity.key;
+// Passport signs in with one identity per peer (core `pairwiseIdentityKey`).
+const USER_AT_PEER = passport.pairwiseIdentityKey(USER.identity.key, { peer: PEER.pubkey });
+const USER_ID_AT_PEER = fabricIdentityIdFromPubkeyHex(USER_AT_PEER.pubkey);
+const OTHER_AT_PEER = passport.pairwiseIdentityKey(OTHER, { peer: PEER.pubkey });
 
 function ephemeralPort () {
   return new Promise((resolve, reject) => {
@@ -74,7 +79,7 @@ describe('@fabric/http functions/passportPeer', function () {
       purpose: 'Sign in to the test peer',
       homes: ['https://peer.example'],
       async onSession (verified) {
-        if (verified.identity.pubkey === OTHER.pubkey) throw new Error('not a member');
+        if (verified.identity.pubkey === OTHER_AT_PEER.pubkey) throw new Error('not a member');
         return { member: verified.identity.id.slice(0, 8) };
       }
     });
@@ -122,12 +127,12 @@ describe('@fabric/http functions/passportPeer', function () {
         sign: signWithKey(USER.identity.key, { disclose: ['wallet'], wallet: USER.wallet, origin: 'http://localhost:3000' })
       });
       assert.strictEqual(session.peer, PEER.pubkey);
-      assert.strictEqual(session.identity.pubkey, USER.identity.pubkey);
+      assert.strictEqual(session.identity.pubkey, USER_AT_PEER.pubkey);
       assert.deepStrictEqual(session.challenge.homes, ['https://peer.example']);
       assert.strictEqual(session.challenge.origin, 'http://localhost:3000');
 
       const who = await session.call('Whoami');
-      assert.deepStrictEqual(who, { identity: USER.identity.id, member: USER.identity.id.slice(0, 8) });
+      assert.deepStrictEqual(who, { identity: USER_ID_AT_PEER, member: USER_ID_AT_PEER.slice(0, 8) });
       assert.strictEqual(await session.call('Echo', ['o7']), 'o7', 'other methods are unchanged');
 
       const event = seen.find((e) => e.session.sessionId === session.sessionId);
@@ -228,7 +233,7 @@ describe('@fabric/http functions/passportPeer', function () {
       assert.strictEqual(resumed.resumed, true);
       assert.strictEqual(resumed.sessionId, session.sessionId);
       assert.strictEqual(resumed.expiresAt, session.expiresAt);
-      assert.strictEqual((await resumed.call('Whoami')).identity, USER.identity.id);
+      assert.strictEqual((await resumed.call('Whoami')).identity, USER_ID_AT_PEER);
 
       // Another key can't resume it.
       await assert.rejects(openPeerSession({ transport: webSocketTransport(second), peer: PEER.pubkey, sessionKey: new Key(), resume: session.sessionId }), /session key/);
@@ -249,13 +254,13 @@ describe('@fabric/http functions/passportPeer', function () {
       origin: 'https://app.example',
       sign: signWithKey(USER.identity.key, { origin: 'https://app.example' })
     });
-    assert.strictEqual(session.identity.pubkey, USER.identity.pubkey);
+    assert.strictEqual(session.identity.pubkey, USER_AT_PEER.pubkey);
 
     const body = JSON.stringify({ text: 'o7' });
     const res = await session.fetch(`${base}/whoami?room=1`, { method: 'POST', body, headers: { 'Content-Type': 'application/json' } });
     const json = await res.json();
     assert.strictEqual(res.status, 200, JSON.stringify(json));
-    assert.strictEqual(json.session.identity.pubkey, USER.identity.pubkey);
+    assert.strictEqual(json.session.identity.pubkey, USER_AT_PEER.pubkey);
     assert.deepStrictEqual(json.body, { text: 'o7' }, 'the route still sees the parsed body');
 
     const get = await (await session.fetch(`${base}/whoami`)).json();
@@ -360,12 +365,12 @@ describe('@fabric/http functions/passportPeer', function () {
     const session = await openPeerSession({ transport, peer: PEER.pubkey, sign: signWithKey(USER.identity.key, { signer: 'gooncitizen' }) });
     const signed = session.sign(Message.fromVector(['JSONCall', '{"method":"x","params":[]}']));
     const caller = await standalone.callerOf(conn, signed.toBuffer());
-    assert.strictEqual(caller.identity.pubkey, USER.identity.pubkey);
+    assert.strictEqual(caller.identity.pubkey, USER_AT_PEER.pubkey);
     assert.strictEqual(caller.signer, 'gooncitizen');
     assert.strictEqual(await standalone.callerOf({}, signed.toBuffer()), null, 'bound to its connection');
     assert.strictEqual(await standalone.callerOf(conn, signed.toBuffer()), null, 'a frame sent again speaks for nobody');
     const next = session.sign(Message.fromVector(['JSONCall', '{"method":"x","params":[],"nonce":"1"}']));
-    assert.strictEqual((await standalone.callerOf(conn, next.toBuffer())).identity.pubkey, USER.identity.pubkey, 'a new call still does');
+    assert.strictEqual((await standalone.callerOf(conn, next.toBuffer())).identity.pubkey, USER_AT_PEER.pubkey, 'a new call still does');
   });
 
   it('remembers the frames a session spoke across connections: a resumed session never replays one', async function () {
@@ -426,7 +431,7 @@ describe('@fabric/http functions/passportPeer', function () {
       'resuming elsewhere does not reset what the session spoke');
     const again = await openPeerSession({ transport: transportOn(fresh), peer: PEER.pubkey, sign: signWithKey(USER.identity.key) });
     const call = again.sign(Message.fromVector(['JSONCall', '{"method":"x","params":[]}'])).toBuffer();
-    assert.strictEqual((await small.callerOf(fresh, call)).identity.pubkey, USER.identity.pubkey, 'a new sign-in speaks');
+    assert.strictEqual((await small.callerOf(fresh, call)).identity.pubkey, USER_AT_PEER.pubkey, 'a new sign-in speaks');
   });
 
   it('tells a WebSocket client it hit the replay limit, and the client stops calling', async function () {
@@ -452,15 +457,15 @@ describe('@fabric/http functions/passportPeer', function () {
     try {
       const sessionKey = new Key();
       const session = await openPeerSession({ transport: webSocketTransport(first), peer: PEER.pubkey, sessionKey, sign: signWithKey(USER.identity.key) });
-      assert.strictEqual(await session.call('Whoami'), USER.identity.id);
-      assert.strictEqual(await session.call('Whoami'), USER.identity.id);
+      assert.strictEqual(await session.call('Whoami'), USER_ID_AT_PEER);
+      assert.strictEqual(await session.call('Whoami'), USER_ID_AT_PEER);
       const limit = (err) => err.code === 'passport_replay_limit' && /sign in again/.test(err.message);
       await assert.rejects(session.call('Whoami'), limit);
       await assert.rejects(session.call('Whoami'), limit, 'later calls are refused without sending');
       assert.strictEqual(anonymous, 0, 'no session call ran without its session');
 
       const again = await openPeerSession({ transport: webSocketTransport(second), peer: PEER.pubkey, sign: signWithKey(USER.identity.key) });
-      assert.strictEqual(await again.call('Whoami'), USER.identity.id);
+      assert.strictEqual(await again.call('Whoami'), USER_ID_AT_PEER);
     } finally {
       first.close();
       second.close();

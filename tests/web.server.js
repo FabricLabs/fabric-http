@@ -352,6 +352,38 @@ describe('HTTP POST null body', function () {
   });
 });
 
+describe('security.poweredBy over HTTP', function () {
+  this.timeout(15000);
+
+  it('omits the header on both an early 400 and a normal response', async function () {
+    const port = await ephemeralPort();
+    const server = new HTTPServer({
+      port,
+      host: '127.0.0.1',
+      hostname: '127.0.0.1',
+      listen: true,
+      security: { poweredBy: false }
+    });
+    await server.start();
+    try {
+      const rejected = await httpRequest({
+        port,
+        method: 'OPTIONS',
+        path: '/?access_token=test',
+        headers: { authorization: 'Bearer test' }
+      });
+      assert.strictEqual(rejected.statusCode, 400);
+      assert.strictEqual(rejected.headers['x-powered-by'], undefined);
+
+      const normal = await httpRequest({ port, method: 'OPTIONS', path: '/' });
+      assert.strictEqual(normal.statusCode, 200);
+      assert.strictEqual(normal.headers['x-powered-by'], undefined);
+    } finally {
+      await server.stop();
+    }
+  });
+});
+
 describe('JSON-RPC CORS preflight (browser → localhost Hub)', function () {
   this.timeout(60000);
 

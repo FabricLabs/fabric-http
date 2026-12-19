@@ -115,4 +115,44 @@ describe('ApplicationService', function () {
     assert.ok(hub.application instanceof ApplicationService);
     assert.strictEqual(hub.express, undefined);
   });
+
+  it('Hub defines configured resources after the application contract', async function () {
+    const hub = new Hub({ listen: false, port: 1, path: storePath(), resources: { Widget: { name: 'Widget', routes: { list: '/widgets' } } } });
+    const defined = [];
+    hub.http.define = async (name) => { defined.push(name); return hub.http; };
+    hub.http.start = async () => hub.http;
+    await hub.start();
+    const app = Object.keys(ApplicationService.RESOURCES);
+    assert.deepStrictEqual(defined.slice(0, app.length), app);
+    assert.strictEqual(defined[defined.length - 1], 'Widget');
+    assert.ok(!(hub instanceof require('@fabric/core/types/oracle')), 'no unused Oracle machine');
+  });
+
+  it('Hub retries a failed extra resource before mounting later resources and starting HTTP', async function () {
+    const hub = new Hub({
+      listen: false,
+      port: 1,
+      path: storePath(),
+      resources: {
+        Widget: { name: 'Widget' },
+        Gadget: { name: 'Gadget', components: { list: 'unknown-test-component' } },
+        Tool: { name: 'Tool' }
+      }
+    });
+    let starts = 0;
+    hub.http.start = async () => { starts++; return hub.http; };
+
+    await assert.rejects(() => hub.start(), /Unknown component: unknown-test-component/);
+    const widget = hub.http.resources.get('Widget');
+    assert.ok(widget);
+    assert.strictEqual(hub.http.resources.has('Tool'), false);
+    assert.strictEqual(starts, 0);
+
+    hub.extraResources.Gadget = { name: 'Gadget' };
+    await hub.start();
+    assert.strictEqual(hub.http.resources.get('Widget'), widget);
+    assert.ok(hub.http.resources.has('Gadget'));
+    assert.ok(hub.http.resources.has('Tool'));
+    assert.strictEqual(starts, 1);
+  });
 });
