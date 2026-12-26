@@ -1,6 +1,6 @@
 'use strict';
 
-const Oracle = require('@fabric/core/types/oracle');
+const Service = require('@fabric/core/types/service');
 const FabricHTTPServer = require('./server');
 const ApplicationService = require('../services/application');
 
@@ -9,21 +9,24 @@ const ApplicationService = require('../services/application');
  *
  * The HTTP listener, WebSocket, and JSON-RPC methods are {@link FabricHTTPServer}.
  * The application contract (sessions, peers, entities) is
- * {@link ApplicationService}, mounted with `define()` before listen.
+ * ApplicationService, mounted with `define()` before listen; any
+ * `resources` in the configuration are defined on the same server after it.
  * This class does not build an Express app of its own.
  */
-class Hub extends Oracle {
+class Hub extends Service {
   /**
-   * @param {Object} [configuration] Passed to {@link FabricHTTPServer}, minus `resources` (those are the application service).
+   * @param {Object} [configuration] Passed to {@link FabricHTTPServer}, minus `resources`.
+   * @param {Object} [configuration.resources] More resources, `{ name: definition }`, defined on the server at `start()` after the application contract.
    */
   constructor (configuration = {}) {
     super(configuration);
 
     const httpSettings = Object.assign({}, configuration);
-    // Oracle uses `resources` for its own Actors/Keys set. The HTTP server
-    // would try to `define()` that map. The application service owns the
-    // contract resources instead.
+    // Defined at start(), after the application contract, so a name the
+    // contract already mounts is refused there rather than half-defined here.
     delete httpSettings.resources;
+    this.extraResources = Object.assign({}, configuration.resources || {});
+    this._mountedExtraResources = new Set();
 
     this.http = new FabricHTTPServer(httpSettings);
     this.application = new ApplicationService();
@@ -42,11 +45,16 @@ class Hub extends Oracle {
   }
 
   /**
-   * Bind the application contract and listen.
+   * Bind the application contract, define the configured `resources`, and listen.
    * @returns {Promise<Hub>}
    */
   async start () {
     if (!this.application.bound) await this.application.bind(this.http);
+    for (const [name, definition] of Object.entries(this.extraResources)) {
+      if (this._mountedExtraResources.has(name)) continue;
+      await this.http.define(name, definition);
+      this._mountedExtraResources.add(name);
+    }
     await this.http.start();
     return this;
   }
